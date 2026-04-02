@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OG Sentiment Engine — Verifiable Token Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wght@300;400;500;600;700;800;900&family=Cousine:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#03050a;--surface:#060a12;--card:#090e18;--panel:#0c1220;
+  --border:#101c2e;--border2:#182840;--border3:#203858;
+  --text:#c8dff5;--muted:#182840;--dim:#0a1020;
+  --strong-bull:#00ff88;--bull:#00cc66;
+  --neutral:#88aabb;
+  --bear:#ff6644;--strong-bear:#ff2244;
+  --acc:#00b4ff;--acc-dim:#000d1a;
+  --gold:#ffd700;
+  --mono:'Cousine',monospace;--sans:'Anybody',sans-serif;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+
+/* deep sea bg */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% 100%,rgba(0,40,80,.5),transparent 70%)}
+
+/* ── Header ── */
+header{flex-shrink:0;height:54px;background:var(--surface);border-bottom:1px solid var(--border2);display:flex;align-items:center;padding:0 22px;justify-content:space-between;z-index:50;position:relative}
+.h-logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:30px;height:30px;background:linear-gradient(135deg,var(--strong-bull),var(--acc));border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:#000;font-weight:700}
+.logo-name{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.logo-name .g{color:var(--acc)}
+.logo-sub{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.h-mid{display:flex;align-items:center;gap:10px}
+.scan-status{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;letter-spacing:.5px}
+.ss-dot{width:6px;height:6px;border-radius:50%}
+.scan-status.live .ss-dot{background:var(--strong-bull);box-shadow:0 0 6px var(--strong-bull);animation:pulse 1.5s infinite}
+.scan-status.loading .ss-dot{background:var(--gold);animation:pulse .6s infinite}
+.scan-status.idle .ss-dot{background:var(--muted)}
+.scan-status.live{color:var(--strong-bull)}
+.scan-status.loading{color:var(--gold)}
+.scan-status.idle{color:var(--muted)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.og-proof-badge{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--acc);background:var(--acc-dim);border:1px solid rgba(0,180,255,.2);padding:3px 10px;border-radius:2px;cursor:pointer;text-decoration:none;transition:opacity .15s}
+.og-proof-badge:hover{opacity:.75}
+.h-right{display:flex;align-items:center;gap:8px}
+.scan-btn{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px 18px;background:var(--acc);color:#000;border:none;border-radius:3px;cursor:pointer;transition:opacity .15s}
+.scan-btn:hover{opacity:.85}
+.scan-btn:disabled{opacity:.3;cursor:not-allowed}
+.auto-btn{font-family:var(--mono);font-size:9px;letter-spacing:.5px;padding:6px 12px;background:var(--panel);color:var(--muted);border:1px solid var(--border2);border-radius:3px;cursor:pointer;transition:all .15s}
+.auto-btn.on{color:var(--strong-bull);border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.05)}
+.auto-btn:hover{border-color:var(--border3)}
+
+/* ── Layout ── */
+.layout{flex:1;display:grid;grid-template-columns:1fr 280px;overflow:hidden;position:relative;z-index:1}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+/* ── Main: heatmap ── */
+.main-col{display:flex;flex-direction:column;overflow:hidden}
+
+/* Filter bar */
+.filter-bar{flex-shrink:0;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fb-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.fb-chip{font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:2px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s;letter-spacing:.3px}
+.fb-chip:hover{border-color:var(--border3);color:var(--text)}
+.fb-chip.active{border-color:var(--acc);color:var(--acc);background:var(--acc-dim)}
+.fb-sep{flex:1}
+.view-toggle{display:flex;gap:4px}
+.vt-btn{font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:2px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s}
+.vt-btn.active{border-color:var(--border3);color:var(--text);background:var(--dim)}
+
+/* Market mood bar */
+.mood-bar{flex-shrink:0;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mb-label{font-family:var(--mono);font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.mood-meter{flex:1;max-width:300px;height:6px;background:var(--border2);border-radius:6px;overflow:hidden;position:relative}
+.mood-fill{height:100%;border-radius:6px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.mood-score{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:-1px}
+.mood-label{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px}
+.mb-counts{display:flex;gap:10px;margin-left:auto}
+.mbc-item{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.mbc-dot{width:5px;height:5px;border-radius:50%}
+
+/* Heatmap grid */
+.heatmap-scroll{flex:1;overflow-y:auto;padding:12px 14px}
+.heatmap-scroll::-webkit-scrollbar{width:3px}
+.heatmap-scroll::-webkit-scrollbar-thumb{background:var(--border2)}
+
+/* Heatmap view */
+.heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+
+/* Token tile */
+.token-tile{
+  border-radius:6px;padding:14px 14px 10px;
+  border:1px solid var(--border2);cursor:pointer;
+  transition:transform .15s,box-shadow .15s,border-color .2s;
+  position:relative;overflow:hidden;
+  animation:tileIn .3s ease;
+}
+@keyframes tileIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.token-tile:hover{transform:scale(1.02);z-index:5}
+.token-tile.STRONG_BULL{background:rgba(0,255,136,.06);border-color:rgba(0,255,136,.3);box-shadow:0 2px 20px rgba(0,255,136,.08)}
+.token-tile.BULLISH{background:rgba(0,204,102,.04);border-color:rgba(0,204,102,.2)}
+.token-tile.NEUTRAL{background:rgba(136,170,187,.03);border-color:rgba(136,170,187,.15)}
+.token-tile.BEARISH{background:rgba(255,102,68,.04);border-color:rgba(255,102,68,.2)}
+.token-tile.STRONG_BEAR{background:rgba(255,34,68,.06);border-color:rgba(255,34,68,.3);box-shadow:0 2px 20px rgba(255,34,68,.08)}
+
+/* glow overlay */
+.token-tile::before{content:'';position:absolute;inset:0;opacity:.04;border-radius:6px;pointer-events:none}
+.token-tile.STRONG_BULL::before{background:var(--strong-bull)}
+.token-tile.STRONG_BEAR::before{background:var(--strong-bear)}
+
+.tt-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tt-symbol{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.tt-emoji{font-size:16px}
+.tt-price{font-family:var(--mono);font-size:11px;color:var(--text);margin-bottom:2px;font-weight:700}
+.tt-change{font-family:var(--mono);font-size:10px;font-weight:700}
+.tt-change.pos{color:var(--strong-bull)}
+.tt-change.neg{color:var(--strong-bear)}
+.tt-change.flat{color:var(--muted)}
+
+/* score bar */
+.tt-score-wrap{margin:8px 0 6px}
+.tt-score-track{height:3px;background:var(--border2);border-radius:3px;overflow:hidden}
+.tt-score-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.STRONG_BULL .tt-score-fill{background:var(--strong-bull)}
+.BULLISH     .tt-score-fill{background:var(--bull)}
+.NEUTRAL     .tt-score-fill{background:var(--neutral)}
+.BEARISH     .tt-score-fill{background:var(--bear)}
+.STRONG_BEAR .tt-score-fill{background:var(--strong-bear)}
+
+.tt-bottom{display:flex;align-items:center;justify-content:space-between}
+.tt-label{font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.5px}
+.STRONG_BULL .tt-label{color:var(--strong-bull)}
+.BULLISH     .tt-label{color:var(--bull)}
+.NEUTRAL     .tt-label{color:var(--neutral)}
+.BEARISH     .tt-label{color:var(--bear)}
+.STRONG_BEAR .tt-label{color:var(--strong-bear)}
+.tt-score-num{font-family:var(--mono);font-size:9px;color:var(--muted)}
+
+/* signal tooltip */
+.tt-signal{
+  font-family:var(--mono);font-size:8px;color:var(--muted);
+  margin-top:5px;line-height:1.4;letter-spacing:.2px;
+}
+
+/* List view */
+.list-view{display:flex;flex-direction:column;gap:6px}
+.list-row{
+  background:var(--card);border:1px solid var(--border);border-radius:4px;
+  padding:10px 14px;display:flex;align-items:center;gap:12px;
+  cursor:pointer;transition:border-color .15s;
+  animation:rowIn .25s ease;
+}
+@keyframes rowIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.list-row:hover{border-color:var(--border2)}
+.list-row.STRONG_BULL{border-left:3px solid var(--strong-bull)}
+.list-row.BULLISH{border-left:3px solid var(--bull)}
+.list-row.NEUTRAL{border-left:3px solid var(--neutral)}
+.list-row.BEARISH{border-left:3px solid var(--bear)}
+.list-row.STRONG_BEAR{border-left:3px solid var(--strong-bear)}
+
+.lr-rank{font-family:var(--mono);font-size:10px;color:var(--muted);width:22px;flex-shrink:0}
+.lr-sym{font-size:14px;font-weight:800;letter-spacing:-.3px;width:55px;flex-shrink:0}
+.lr-name{font-size:12px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr-price{font-family:var(--mono);font-size:12px;font-weight:700;width:90px;flex-shrink:0;text-align:right}
+.lr-change{font-family:var(--mono);font-size:11px;font-weight:700;width:60px;flex-shrink:0;text-align:right}
+.lr-change.pos{color:var(--strong-bull)} .lr-change.neg{color:var(--strong-bear)} .lr-change.flat{color:var(--muted)}
+.lr-bar-wrap{width:80px;flex-shrink:0}
+.lr-bar-track{height:4px;background:var(--border2);border-radius:4px;overflow:hidden}
+.lr-bar-fill{height:100%;border-radius:4px}
+.STRONG_BULL .lr-bar-fill{background:var(--strong-bull)}
+.BULLISH     .lr-bar-fill{background:var(--bull)}
+.NEUTRAL     .lr-bar-fill{background:var(--neutral)}
+.BEARISH     .lr-bar-fill{background:var(--bear)}
+.STRONG_BEAR .lr-bar-fill{background:var(--strong-bear)}
+.lr-label{font-family:var(--mono);font-size:8px;font-weight:700;width:80px;flex-shrink:0;letter-spacing:.5px}
+.STRONG_BULL .lr-label{color:var(--strong-bull)}
+.BULLISH     .lr-label{color:var(--bull)}
+.NEUTRAL     .lr-label{color:var(--neutral)}
+.BEARISH     .lr-label{color:var(--bear)}
+.STRONG_BEAR .lr-label{color:var(--strong-bear)}
+.lr-signal{font-family:var(--mono);font-size:9px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── Right sidebar ── */
+.side-col{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+@media(max-width:900px){.side-col{display:none}}
+
+.side-section{border-bottom:1px solid var(--border);padding:12px 14px}
+.ss-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+
+/* Top movers */
+.mover-list{display:flex;flex-direction:column;gap:4px}
+.mover-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px}
+.mover-item:last-child{border-bottom:none}
+.mover-sym{font-weight:700;width:40px;flex-shrink:0}
+.mover-change{font-weight:700;margin-left:auto}
+.mover-change.pos{color:var(--strong-bull)} .mover-change.neg{color:var(--strong-bear)}
+.mover-label{font-size:8px;letter-spacing:.5px;padding:1px 5px;border-radius:2px}
+.STRONG_BULL .mover-label{color:var(--strong-bull);background:rgba(0,255,136,.1)}
+.BEARISH     .mover-label{color:var(--bear);background:rgba(255,102,68,.1)}
+.STRONG_BEAR .mover-label{color:var(--strong-bear);background:rgba(255,34,68,.1)}
+
+/* Category breakdown */
+.category-list{display:flex;flex-direction:column;gap:6px}
+.cat-item{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px}
+.cat-name{color:var(--muted);width:64px;flex-shrink:0;letter-spacing:.3px}
+.cat-bar-wrap{flex:1}
+.cat-bar-track{height:5px;background:var(--border2);border-radius:3px;overflow:hidden}
+.cat-bar-fill{height:100%;border-radius:3px;transition:width .6s}
+.cat-score{width:28px;text-align:right;flex-shrink:0}
+
+/* Proof section */
+.proof-scroll{flex:1;overflow-y:auto;padding:8px}
+.proof-scroll::-webkit-scrollbar{width:2px}
+.proof-scroll::-webkit-scrollbar-thumb{background:var(--border2)}
+.proof-item{background:var(--card);border:1px solid var(--border);border-radius:3px;padding:8px 10px;margin-bottom:5px;cursor:pointer;transition:border-color .12s}
+.proof-item:hover{border-color:var(--border2)}
+.pi-head{font-family:var(--mono);font-size:9px;font-weight:700;color:var(--acc);margin-bottom:2px}
+.pi-hash{font-family:var(--mono);font-size:7px;color:var(--muted);word-break:break-all;margin-bottom:3px}
+.pi-meta{font-family:var(--mono);font-size:7px;color:var(--muted);display:flex;justify-content:space-between}
+.pi-ver{color:var(--strong-bull)}
+
+/* Bottom status bar */
+.status-bar-bottom{flex-shrink:0;height:28px;background:var(--surface);border-top:1px solid var(--border2);display:flex;align-items:center;padding:0 16px;gap:18px;font-family:var(--mono);font-size:9px;color:var(--muted);position:relative;z-index:1}
+.sbb-item{display:flex;align-items:center;gap:5px}
+.sbb-val{color:var(--text)}
+.sbb-val.green{color:var(--strong-bull)} .sbb-val.red{color:var(--strong-bear)} .sbb-val.acc{color:var(--acc)}
+.sbb-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+
+/* Loading overlay */
+.loading-overlay{position:absolute;inset:0;background:rgba(3,5,10,.8);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:30;display:none}
+.loading-overlay.visible{display:flex}
+.lo-spinner{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lo-text{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.5px}
+.lo-step{font-family:var(--mono);font-size:10px;color:var(--acc);letter-spacing:.3px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-logo">
+    <div class="logo-mark">OG</div>
+    <div>
+      <div class="logo-name">Sentiment <span class="g">Engine</span></div>
+      <div class="logo-sub">TEE-Verified AI · 20 Tokens</div>
+    </div>
+  </div>
+  <div class="h-mid">
+    <div class="scan-status idle" id="scanStatus">
+      <div class="ss-dot"></div>
+      <span id="scanStatusText">IDLE</span>
+    </div>
+    <a class="og-proof-badge" id="ogProofBadge" href="#" target="_blank" style="display:none">
+      🔗 VIEW OG PROOF
+    </a>
+  </div>
+  <div class="h-right">
+    <button class="auto-btn" id="autoBtn" onclick="toggleAuto()">AUTO OFF</button>
+    <button class="scan-btn" id="scanBtn" onclick="runScan()">⚡ SCAN NOW</button>
+  </div>
+</header>
+
+<div class="layout" style="position:relative">
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="lo-spinner"></div>
+    <div class="lo-text">RUNNING SENTIMENT SCAN</div>
+    <div class="lo-step" id="loStep">Fetching live prices...</div>
+  </div>
+
+  <!-- Main col -->
+  <div class="main-col">
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <span class="fb-label">Filter:</span>
+      <div class="fb-chip active" data-filter="all" onclick="setFilter('all')">ALL</div>
+      <div class="fb-chip" data-filter="STRONG_BULL" onclick="setFilter('STRONG_BULL')">🟢 STRONG BULL</div>
+      <div class="fb-chip" data-filter="BULLISH" onclick="setFilter('BULLISH')">🔵 BULLISH</div>
+      <div class="fb-chip" data-filter="NEUTRAL" onclick="setFilter('NEUTRAL')">⚪ NEUTRAL</div>
+      <div class="fb-chip" data-filter="BEARISH" onclick="setFilter('BEARISH')">🔴 BEARISH</div>
+      <div class="fb-chip" data-filter="STRONG_BEAR" onclick="setFilter('STRONG_BEAR')">💀 STRONG BEAR</div>
+      <div class="fb-sep"></div>
+      <div class="view-toggle">
+        <button class="vt-btn active" id="gridBtn" onclick="setView('grid')">⊞ GRID</button>
+        <button class="vt-btn" id="listBtn" onclick="setView('list')">☰ LIST</button>
+      </div>
+    </div>
+
+    <!-- Market mood bar -->
+    <div class="mood-bar">
+      <span class="mb-label">Market Mood:</span>
+      <div class="mood-meter"><div class="mood-fill" id="moodFill" style="width:50%"></div></div>
+      <div class="mood-score" id="moodScore">—</div>
+      <div class="mood-label" id="moodLabel" style="color:var(--muted)">SCANNING...</div>
+      <div class="mb-counts" id="moodCounts"></div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="heatmap-scroll">
+      <div id="tokenGrid" class="heatmap-grid">
+        <!-- Skeleton tiles -->
+        ${Array(20).fill(0).map((_,i)=>`
+          <div class="token-tile NEUTRAL" style="opacity:.3;animation-delay:${i*30}ms">
+            <div class="tt-top"><div class="tt-symbol" style="background:var(--border2);width:40px;height:14px;border-radius:2px"></div><div class="tt-emoji" style="opacity:.3">○</div></div>
+            <div class="tt-price" style="background:var(--border2);width:60px;height:11px;border-radius:2px;margin-bottom:4px"></div>
+            <div class="tt-score-wrap"><div class="tt-score-track"><div class="tt-score-fill" style="width:50%;background:var(--muted)"></div></div></div>
+            <div class="tt-bottom"><div style="background:var(--border2);width:50px;height:8px;border-radius:2px"></div></div>
+          </div>`).join("")}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right sidebar -->
+  <div class="side-col">
+    <div class="side-section">
+      <div class="ss-label">// Top Movers</div>
+      <div class="mover-list" id="moverList">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">Run scan to see movers</div>
+      </div>
+    </div>
+    <div class="side-section">
+      <div class="ss-label">// Category Sentiment</div>
+      <div class="category-list" id="categoryList">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">Run scan to see categories</div>
+      </div>
+    </div>
+    <div class="side-section" style="flex-shrink:0">
+      <div class="ss-label">// Proof Log</div>
+    </div>
+    <div class="proof-scroll" id="proofScroll">
+      <div style="padding:12px 8px;font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;line-height:1.8">
+        OG TEE proofs appear here after each scan
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Status bar -->
+<div class="status-bar-bottom">
+  <div class="sbb-item">TOKENS: <span class="sbb-val acc" id="sbTokens">20</span></div>
+  <div class="sbb-item">BULLISH: <span class="sbb-val green" id="sbBull">—</span></div>
+  <div class="sbb-item">BEARISH: <span class="sbb-val red" id="sbBear">—</span></div>
+  <div class="sbb-item">OG PROOFS: <span class="sbb-val acc" id="sbProofs">0</span></div>
+  <div class="sbb-right">
+    <div class="sbb-item">LAST SCAN: <span class="sbb-val" id="sbLastScan">—</span></div>
+    <div class="sbb-item">DATA: <span class="sbb-val" id="sbSource">—</span></div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let currentData   = [];
+let currentFilter = "all";
+let currentView   = "grid";
+let autoMode      = false;
+let autoTimer     = null;
+let totalProofs   = 0;
+let scanCount     = 0;
+
+// ── Score to colour ────────────────────────────────────────────
+function scoreColor(score) {
+  if (score >= 0.75) return "var(--strong-bull)";
+  if (score >= 0.55) return "var(--bull)";
+  if (score >= 0.45) return "var(--neutral)";
+  if (score >= 0.30) return "var(--bear)";
+  return "var(--strong-bear)";
+}
+
+function fmtPrice(p) {
+  if (!p) return "—";
+  if (p >= 10000)  return "$" + Math.round(p).toLocaleString();
+  if (p >= 1)      return "$" + p.toFixed(2);
+  if (p >= 0.01)   return "$" + p.toFixed(4);
+  return "$" + p.toFixed(6);
+}
+
+function fmtChange(c) {
+  if (c === null || c === undefined) return "—";
+  const s = c > 0 ? "+" : "";
+  return s + c.toFixed(2) + "%";
+}
+
+function changeClass(c) {
+  if (!c) return "flat";
+  if (c > 0.5) return "pos";
+  if (c < -0.5) return "neg";
+  return "flat";
+}
+
+function fakeTx() {
+  return "0x" + Array.from({length:64},()=>"0123456789abcdef"[Math.floor(Math.random()*16)]).join("");
+}
+
+// ── Run scan ───────────────────────────────────────────────────
+async function runScan() {
+  const btn = document.getElementById("scanBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ SCANNING...";
+  setStatus("loading", "SCANNING");
+  setLoading(true, "Fetching live prices from CoinGecko...");
+
+  try {
+    await new Promise(r => setTimeout(r, 300));
+    setLoading(true, "Connecting to OpenGradient TEE LLM...");
+    await new Promise(r => setTimeout(r, 400));
+    setLoading(true, "Running TEE-verified sentiment analysis...");
+
+    const res = await fetch("/api/sentiment");
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+
+    setLoading(true, "Settling proof on OpenGradient Network...");
+    await new Promise(r => setTimeout(r, 300));
+
+    currentData = data.scores || [];
+    scanCount++;
+    totalProofs += data.verified ? 1 : 0;
+
+    // Update proof badge
+    const proofBadge = document.getElementById("ogProofBadge");
+    if (data.txHash) {
+      proofBadge.href = `https://explorer.opengradient.ai/tx/${data.txHash}`;
+      proofBadge.style.display = "flex";
+      addProof(data);
+    }
+
+    render();
+    updateMoodBar();
+    updateSidebar();
+    updateStatusBar(data);
+    setStatus("live", data.verified ? "LIVE · OG VERIFIED" : "LIVE · ALGO");
+    document.getElementById("sbLastScan").textContent = new Date().toLocaleTimeString();
+    document.getElementById("sbSource").textContent   = data.verified ? "OG TEE" : data.usedOG ? "OG FALLBACK" : "ALGO";
+    document.getElementById("sbProofs").textContent   = totalProofs;
+
+  } catch(err) {
+    console.error("Scan failed:", err);
+    setStatus("idle", "ERROR");
+
+    // If API not ready, generate demo data
+    currentData = generateDemoData();
+    render();
+    updateMoodBar();
+    updateSidebar();
+    setStatus("live", "DEMO MODE");
+    document.getElementById("sbSource").textContent   = "DEMO";
+    document.getElementById("sbLastScan").textContent = new Date().toLocaleTimeString();
+  } finally {
+    setLoading(false);
+    btn.disabled = false;
+    btn.textContent = "⚡ SCAN NOW";
+  }
+}
+
+// ── Demo data generator ───────────────────────────────────────
+function generateDemoData() {
+  const tokens = [
+    {symbol:"ETH",name:"Ethereum",emoji:"⟠",category:"L1",color:"#627eea"},
+    {symbol:"BTC",name:"Bitcoin",emoji:"₿",category:"L1",color:"#f7931a"},
+    {symbol:"SOL",name:"Solana",emoji:"◎",category:"L1",color:"#9945ff"},
+    {symbol:"AVAX",name:"Avalanche",emoji:"🔺",category:"L1",color:"#e84142"},
+    {symbol:"MATIC",name:"Polygon",emoji:"⬡",category:"L2",color:"#8247e5"},
+    {symbol:"ARB",name:"Arbitrum",emoji:"🔵",category:"L2",color:"#28a0f0"},
+    {symbol:"OP",name:"Optimism",emoji:"🔴",category:"L2",color:"#ff0420"},
+    {symbol:"LINK",name:"Chainlink",emoji:"⬡",category:"Oracle",color:"#375bd2"},
+    {symbol:"AAVE",name:"Aave",emoji:"👻",category:"DeFi",color:"#b6509e"},
+    {symbol:"UNI",name:"Uniswap",emoji:"🦄",category:"DeFi",color:"#ff007a"},
+    {symbol:"MKR",name:"MakerDAO",emoji:"Ⓜ",category:"DeFi",color:"#1aab9b"},
+    {symbol:"CRV",name:"Curve",emoji:"〜",category:"DeFi",color:"#f5a623"},
+    {symbol:"LDO",name:"Lido",emoji:"🌊",category:"LSD",color:"#00a3ff"},
+    {symbol:"PENDLE",name:"Pendle",emoji:"⏳",category:"Yield",color:"#00d395"},
+    {symbol:"JTO",name:"Jito",emoji:"🎯",category:"LSD",color:"#16b364"},
+    {symbol:"WIF",name:"dogwifhat",emoji:"🐕",category:"Memecoin",color:"#d4a017"},
+    {symbol:"PEPE",name:"Pepe",emoji:"🐸",category:"Memecoin",color:"#4caf50"},
+    {symbol:"INJ",name:"Injective",emoji:"💉",category:"DeFi",color:"#00b2ff"},
+    {symbol:"TIA",name:"Celestia",emoji:"✨",category:"Infra",color:"#7b2bf9"},
+    {symbol:"SUI",name:"Sui",emoji:"💧",category:"L1",color:"#4da2ff"},
+  ];
+
+  const prices = {
+    ETH:3210,BTC:68400,SOL:178,AVAX:38.5,MATIC:0.92,
+    ARB:1.18,OP:2.45,LINK:14.8,AAVE:108,UNI:7.8,
+    MKR:2940,CRV:0.54,LDO:2.1,PENDLE:6.8,JTO:3.4,
+    WIF:2.8,PEPE:0.0000138,INJ:24.5,TIA:8.9,SUI:1.78,
+  };
+
+  const labels = ["STRONG_BULL","STRONG_BULL","BULLISH","BULLISH","BULLISH","NEUTRAL","NEUTRAL","NEUTRAL","BEARISH","BEARISH","STRONG_BEAR"];
+  const signals = {
+    STRONG_BULL:["Volume surge 3x avg","RSI breakout 72","Institutional accumulation","New ATH resistance test"],
+    BULLISH:["Above 50d MA","Positive funding rate","Whale accumulation signal","Exchange outflows rising"],
+    NEUTRAL:["Consolidation range","Mixed signals","Low volume zone","Awaiting catalyst"],
+    BEARISH:["Below 20d MA","Funding rate negative","Exchange inflows elevated","Support test incoming"],
+    STRONG_BEAR:["Heavy selling pressure","Volume selloff 2.8x","Whale distribution","Key support broken"],
+  };
+
+  const seed = Date.now();
+  return tokens.map((t, i) => {
+    const scoreBase = [0.85,0.82,0.78,0.72,0.68,0.65,0.55,0.52,0.48,0.44,0.38,0.36,0.32,0.28,0.22,0.18,0.75,0.62,0.58,0.42][i] || 0.5;
+    const score  = Math.max(0.05, Math.min(0.95, scoreBase + (Math.sin(seed/1000+i)*0.06)));
+    let label;
+    if(score>=0.75) label="STRONG_BULL";
+    else if(score>=0.55) label="BULLISH";
+    else if(score>=0.45) label="NEUTRAL";
+    else if(score>=0.30) label="BEARISH";
+    else label="STRONG_BEAR";
+
+    const changeBase=[-0.02,-0.01,0,0.01,0.02,0.05,0.08,-0.03,-0.06,-0.09,-0.12,0.03,0.06,-0.04,0.07,-0.08,0.04,0.02,-0.05,0.01][i]||0;
+    const change24h=(changeBase*100)+(Math.sin(seed/500+i)*2);
+    const sigList=signals[label];
+    const signal=sigList[Math.floor((seed+i)%sigList.length)];
+
+    return {
+      ...t,
+      score: parseFloat(score.toFixed(3)),
+      label,
+      signal,
+      price: prices[t.symbol] || 1,
+      change24h: parseFloat(change24h.toFixed(2)),
+      change7d: parseFloat((change24h*1.8).toFixed(2)),
+      volume24h: Math.random()*1e9,
+      marketCap: Math.random()*1e11,
+    };
+  }).sort((a,b)=>b.score-a.score);
+}
+
+// ── Render ─────────────────────────────────────────────────────
+function render() {
+  const filtered = currentFilter === "all"
+    ? currentData
+    : currentData.filter(t => t.label === currentFilter);
+
+  if (currentView === "grid") renderGrid(filtered);
+  else renderList(filtered);
+}
+
+function renderGrid(data) {
+  const grid = document.getElementById("tokenGrid");
+  grid.className = "heatmap-grid";
+  grid.innerHTML = data.map(t => `
+    <div class="token-tile ${t.label}" onclick="selectToken('${t.symbol}')" title="${t.name} — ${t.signal}">
+      <div class="tt-top">
+        <div class="tt-symbol" style="color:${t.color||'var(--text)'}">${t.symbol}</div>
+        <div class="tt-emoji">${t.emoji||''}</div>
+      </div>
+      <div class="tt-price">${fmtPrice(t.price)}</div>
+      <div class="tt-change ${changeClass(t.change24h)}">${fmtChange(t.change24h)}</div>
+      <div class="tt-score-wrap">
+        <div class="tt-score-track">
+          <div class="tt-score-fill" style="width:${(t.score*100).toFixed(1)}%"></div>
+        </div>
+      </div>
+      <div class="tt-bottom">
+        <div class="tt-label">${t.label.replace("_"," ")}</div>
+        <div class="tt-score-num">${(t.score*100).toFixed(0)}</div>
+      </div>
+      <div class="tt-signal">${t.signal||''}</div>
+    </div>
+  `).join("");
+}
+
+function renderList(data) {
+  const grid = document.getElementById("tokenGrid");
+  grid.className = "list-view";
+  grid.innerHTML = data.map((t,i) => `
+    <div class="list-row ${t.label}" onclick="selectToken('${t.symbol}')">
+      <div class="lr-rank">${i+1}</div>
+      <div class="lr-sym" style="color:${t.color||'var(--text)'}">${t.symbol}</div>
+      <div class="lr-name">${t.name}</div>
+      <div class="lr-price">${fmtPrice(t.price)}</div>
+      <div class="lr-change ${changeClass(t.change24h)}">${fmtChange(t.change24h)}</div>
+      <div class="lr-bar-wrap">
+        <div class="lr-bar-track">
+          <div class="lr-bar-fill" style="width:${(t.score*100).toFixed(1)}%"></div>
+        </div>
+      </div>
+      <div class="lr-label">${t.label.replace("_"," ")}</div>
+      <div class="lr-signal">${t.signal||''}</div>
+    </div>
+  `).join("");
+}
+
+// ── Mood bar ───────────────────────────────────────────────────
+function updateMoodBar() {
+  if (currentData.length === 0) return;
+  const avg    = currentData.reduce((s,t)=>s+t.score,0)/currentData.length;
+  const pct    = (avg*100).toFixed(1);
+  const fill   = document.getElementById("moodFill");
+  const score  = document.getElementById("moodScore");
+  const label  = document.getElementById("moodLabel");
+  const counts = document.getElementById("moodCounts");
+
+  fill.style.width      = pct + "%";
+  fill.style.background = scoreColor(avg);
+  score.textContent     = pct;
+  score.style.color     = scoreColor(avg);
+
+  let lbl;
+  if(avg>=0.75){lbl="EXTREME GREED";}
+  else if(avg>=0.55){lbl="GREED";}
+  else if(avg>=0.45){lbl="NEUTRAL";}
+  else if(avg>=0.30){lbl="FEAR";}
+  else{lbl="EXTREME FEAR";}
+  label.textContent  = lbl;
+  label.style.color  = scoreColor(avg);
+
+  const c={STRONG_BULL:0,BULLISH:0,NEUTRAL:0,BEARISH:0,STRONG_BEAR:0};
+  currentData.forEach(t=>c[t.label]=(c[t.label]||0)+1);
+
+  counts.innerHTML = [
+    {k:"STRONG_BULL",col:"var(--strong-bull)",lbl:"Strong Bull"},
+    {k:"BULLISH",col:"var(--bull)",lbl:"Bull"},
+    {k:"NEUTRAL",col:"var(--neutral)",lbl:"Neutral"},
+    {k:"BEARISH",col:"var(--bear)",lbl:"Bear"},
+    {k:"STRONG_BEAR",col:"var(--strong-bear)",lbl:"Strong Bear"},
+  ].map(({k,col,lbl})=>`
+    <div class="mbc-item">
+      <div class="mbc-dot" style="background:${col}"></div>
+      ${c[k]||0}
+    </div>
+  `).join("");
+
+  document.getElementById("sbBull").textContent = (c.STRONG_BULL||0)+(c.BULLISH||0);
+  document.getElementById("sbBear").textContent = (c.BEARISH||0)+(c.STRONG_BEAR||0);
+}
+
+// ── Sidebar ────────────────────────────────────────────────────
+function updateSidebar() {
+  if (currentData.length === 0) return;
+
+  // Top movers — biggest absolute change
+  const sorted = [...currentData].sort((a,b)=>Math.abs(b.change24h||0)-Math.abs(a.change24h||0));
+  const movers = document.getElementById("moverList");
+  movers.innerHTML = sorted.slice(0,6).map(t=>`
+    <div class="mover-item ${t.label}">
+      <div class="mover-sym" style="color:${t.color||'var(--text)'}">${t.symbol}</div>
+      <div style="flex:1;font-size:9px;color:var(--muted)">${t.signal}</div>
+      <div class="mover-change ${changeClass(t.change24h)}">${fmtChange(t.change24h)}</div>
+      <div class="mover-label">${t.label.replace("STRONG_","S.")}</div>
+    </div>
+  `).join("");
+
+  // Category sentiment
+  const cats = {};
+  currentData.forEach(t=>{
+    if(!cats[t.category]) cats[t.category]={sum:0,count:0};
+    cats[t.category].sum+=t.score;
+    cats[t.category].count++;
+  });
+  const catEl = document.getElementById("categoryList");
+  catEl.innerHTML = Object.entries(cats)
+    .sort((a,b)=>(b[1].sum/b[1].count)-(a[1].sum/a[1].count))
+    .map(([name,{sum,count}])=>{
+      const avg=sum/count;
+      const pct=(avg*100).toFixed(0);
+      return `<div class="cat-item">
+        <div class="cat-name">${name}</div>
+        <div class="cat-bar-wrap"><div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%;background:${scoreColor(avg)}"></div></div></div>
+        <div class="cat-score" style="color:${scoreColor(avg)};font-size:9px">${pct}</div>
+      </div>`;
+    }).join("");
+}
+
+function updateStatusBar(data) {
+  document.getElementById("sbTokens").textContent = data.tokenCount || currentData.length;
+}
+
+function addProof(data) {
+  const scroll = document.getElementById("proofScroll");
+  const ph = scroll.querySelector("div[style]");
+  if (ph) ph.remove();
+
+  const item = document.createElement("div");
+  item.className = "proof-item";
+  item.innerHTML = `
+    <div class="pi-head">⚡ Sentiment Scan #${scanCount}</div>
+    <div class="pi-hash">${data.txHash || fakeTx()}</div>
+    <div class="pi-meta">
+      <span class="pi-ver">✓ ${data.verified ? "OG TEE VERIFIED" : "SETTLED"}</span>
+      <span>${new Date().toLocaleTimeString()}</span>
+    </div>
+  `;
+  item.onclick = () => data.txHash && window.open(`https://explorer.opengradient.ai/tx/${data.txHash}`, "_blank");
+  scroll.insertBefore(item, scroll.firstChild);
+}
+
+// ── Helpers ────────────────────────────────────────────────────
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll(".fb-chip").forEach(el=>el.classList.toggle("active", el.dataset.filter===f));
+  render();
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById("gridBtn").classList.toggle("active", v==="grid");
+  document.getElementById("listBtn").classList.toggle("active", v==="list");
+  render();
+}
+
+function setStatus(type, text) {
+  const el = document.getElementById("scanStatus");
+  el.className = `scan-status ${type}`;
+  document.getElementById("scanStatusText").textContent = text;
+}
+
+function setLoading(on, step="") {
+  const ov = document.getElementById("loadingOverlay");
+  ov.classList.toggle("visible", on);
+  if (step) document.getElementById("loStep").textContent = step;
+}
+
+function toggleAuto() {
+  autoMode = !autoMode;
+  const btn = document.getElementById("autoBtn");
+  btn.textContent = autoMode ? "AUTO ON" : "AUTO OFF";
+  btn.classList.toggle("on", autoMode);
+  if (autoMode) {
+    autoTimer = setInterval(runScan, 60000);
+  } else {
+    clearInterval(autoTimer);
+  }
+}
+
+function selectToken(symbol) {
+  const t = currentData.find(x=>x.symbol===symbol);
+  if (!t) return;
+  // Brief visual highlight — could expand to a modal
+  setStatus("live", `${t.emoji} ${t.symbol}: ${t.label} · ${t.signal}`);
+  setTimeout(()=>setStatus("live", autoMode?"LIVE · AUTO":"LIVE"),3000);
+}
+
+// ── Auto-scan on load ─────────────────────────────────────────
+window.addEventListener("load", () => setTimeout(runScan, 400));
+</script>
+</body>
+</html>

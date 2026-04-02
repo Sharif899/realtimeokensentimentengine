@@ -1,0 +1,9 @@
+{
+  "name": "og-token-sentiment-engine",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "OpenGradient Real-Time Token Sentiment Engine — TEE-verified AI sentiment analysis with on-chain proof",
+  "dependencies": {
+    "ethers": "^6.9.0"
+  }
+}
